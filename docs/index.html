@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>贝尔态测量实验</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0b1119;color:#e9f3fa}
+body{margin:0;padding:clamp(24px,7vw,100px) 20px}
+main{max-width:780px;margin:auto}
+h1{font-size:clamp(32px,8vw,68px);letter-spacing:-.05em;margin:0}
+p{color:#b8c9d9;line-height:1.7}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:32px 0 16px}
+.card{background:#121e2c;border:1px solid #33485a;border-radius:18px;padding:clamp(16px,4vw,32px);min-width:0}
+.card.active{border-color:var(--accent);animation:pulse .42s ease-out}
+@keyframes pulse{from{transform:scale(.96);box-shadow:0 0 32px var(--accent)}to{transform:scale(1);box-shadow:none}}
+.state{font:clamp(30px,7vw,62px) ui-monospace,monospace;color:var(--accent)}
+.count{display:block;margin:12px 0;font-variant-numeric:tabular-nums}
+.track{height:6px;border-radius:8px;background:#304154;overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);transition:width .25s}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}
+button{font:inherit;font-weight:650;padding:12px 18px;border:1px solid #668097;border-radius:9px;color:inherit;background:#182637;cursor:pointer}
+button:first-child{color:#092221;background:#7ce8d4;border-color:#7ce8d4}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+a{color:#8de5ff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>贝尔态测量实验</h1>
+<p>每次先制备相同的双量子比特贝尔态，再模拟一次计算基测量。理论上，00 和 11 各占 50%，01 和 10 的概率为 0。</p>
+<div class="board" aria-label="测量统计">
+  <section class="card" id="state-00" style="--accent:#7ce8d4" aria-label="结果 00">
+    <div class="state">|00⟩</div><span class="count">0 次 · 0.0%</span><div class="track" aria-hidden="true"><div class="fill"></div></div>
+  </section>
+  <section class="card" id="state-11" style="--accent:#b6a1ff" aria-label="结果 11">
+    <div class="state">|11⟩</div><span class="count">0 次 · 0.0%</span><div class="track" aria-hidden="true"><div class="fill"></div></div>
+  </section>
+</div>
+<p id="status" role="status">尚未测量。</p>
+<div class="actions">
+  <button id="single" type="button">测量一次</button>
+  <button id="batch" type="button">测量 100 次</button>
+  <button id="reset" type="button">重置</button>
+</div>
+<p><a href="https://github.com/15346158841-del/dal/blob/deepquantum-bell-demo/notebooks/deepquantum-bell-state.ipynb">查看 DeepQuantum 实验</a> · <a href="https://github.com/15346158841-del/dal">到 GitHub 点 Star</a></p>
+</main>
+<script>
+const counts = [0, 0];
+const cards = [document.querySelector('#state-00'), document.querySelector('#state-11')];
+const status = document.querySelector('#status');
+
+function render(last) {
+  const total = counts[0] + counts[1];
+  cards.forEach((card, index) => {
+    const percentage = total ? counts[index] * 100 / total : 0;
+    card.querySelector('.count').textContent = counts[index] + ' 次 · ' + percentage.toFixed(1) + '%';
+    card.querySelector('.fill').style.width = percentage + '%';
+    card.classList.remove('active');
+  });
+  if (last === null) {
+    status.textContent = '尚未测量。';
+    return;
+  }
+  void cards[last].offsetWidth;
+  cards[last].classList.add('active');
+  status.textContent = '最近结果 ' + (last === 0 ? '00' : '11') + '，累计 ' + total + ' 次。';
+}
+
+function measure(samples) {
+  let last = 0;
+  for (let index = 0; index < samples; index++) {
+    last = Math.random() < 0.5 ? 0 : 1;
+    counts[last]++;
+  }
+  render(last);
+}
+
+document.querySelector('#single').addEventListener('click', () => measure(1));
+document.querySelector('#batch').addEventListener('click', () => measure(100));
+document.querySelector('#reset').addEventListener('click', () => {
+  counts.fill(0);
+  render(null);
+});
+</script>
+</body>
+</html>
